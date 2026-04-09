@@ -1,0 +1,56 @@
+services:
+  postgres:
+    container_name: booking-service-postgres
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    container_name: booking-service-app
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      PORT: ${PORT}
+      SCHEDULE_DURATION_DAYS: ${SCHEDULE_DURATION_DAYS}
+      ADMIN_MOCK_ID: ${ADMIN_MOCK_ID}
+      USER_MOCK_ID: ${USER_MOCK_ID}
+
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    command: go run scripts/seed.go
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      PORT: ${PORT}
+      SCHEDULE_DURATION_DAYS: ${SCHEDULE_DURATION_DAYS}
+      ADMIN_MOCK_ID: ${ADMIN_MOCK_ID}
+      USER_MOCK_ID: ${USER_MOCK_ID}
+    networks:
+      - default
+
+volumes:
+  postgres_data:

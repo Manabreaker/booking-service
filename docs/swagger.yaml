@@ -1,0 +1,626 @@
+definitions:
+  booking-service_internal_api.Booking:
+    properties:
+      conferenceLink:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      slotId:
+        type: string
+      status:
+        $ref: '#/definitions/booking-service_internal_api.BookingStatus'
+      userId:
+        type: string
+    type: object
+  booking-service_internal_api.BookingStatus:
+    enum:
+    - active
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - Active
+    - Cancelled
+  booking-service_internal_api.ErrorResponse:
+    properties:
+      error:
+        properties:
+          code:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponseErrorCode'
+          message:
+            type: string
+        type: object
+    type: object
+  booking-service_internal_api.ErrorResponseErrorCode:
+    enum:
+    - BOOKING_NOT_FOUND
+    - FORBIDDEN
+    - INTERNAL_ERROR
+    - INVALID_REQUEST
+    - NOT_FOUND
+    - ROOM_NOT_FOUND
+    - SCHEDULE_EXISTS
+    - SLOT_ALREADY_BOOKED
+    - SLOT_NOT_FOUND
+    - UNAUTHORIZED
+    type: string
+    x-enum-varnames:
+    - BOOKINGNOTFOUND
+    - FORBIDDEN
+    - INTERNALERROR
+    - INVALIDREQUEST
+    - NOTFOUND
+    - ROOMNOTFOUND
+    - SCHEDULEEXISTS
+    - SLOTALREADYBOOKED
+    - SLOTNOTFOUND
+    - UNAUTHORIZED
+  booking-service_internal_api.PostBookingsCreateJSONBody:
+    properties:
+      createConferenceLink:
+        type: boolean
+      slotId:
+        type: string
+    type: object
+  booking-service_internal_api.PostDummyLoginJSONBody:
+    properties:
+      role:
+        $ref: '#/definitions/booking-service_internal_api.PostDummyLoginJSONBodyRole'
+    type: object
+  booking-service_internal_api.PostDummyLoginJSONBodyRole:
+    enum:
+    - admin
+    - user
+    type: string
+    x-enum-varnames:
+    - PostDummyLoginJSONBodyRoleAdmin
+    - PostDummyLoginJSONBodyRoleUser
+  booking-service_internal_api.PostLoginJSONBody:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  booking-service_internal_api.PostRegisterJSONBody:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      role:
+        $ref: '#/definitions/booking-service_internal_api.PostRegisterJSONBodyRole'
+    type: object
+  booking-service_internal_api.PostRegisterJSONBodyRole:
+    enum:
+    - admin
+    - user
+    type: string
+    x-enum-varnames:
+    - PostRegisterJSONBodyRoleAdmin
+    - PostRegisterJSONBodyRoleUser
+  booking-service_internal_api.PostRoomsCreateJSONRequestBody:
+    properties:
+      capacity:
+        type: integer
+      description:
+        type: string
+      name:
+        type: string
+    type: object
+  booking-service_internal_api.Room:
+    properties:
+      capacity:
+        type: integer
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  booking-service_internal_api.Schedule:
+    properties:
+      daysOfWeek:
+        description: DaysOfWeek 1=Пн .. 7=Вс, дни доступности. Каждое значение должно
+          быть в диапазоне 1–7.
+        items:
+          type: integer
+        type: array
+      endTime:
+        description: EndTime Время окончания (HH:MM) в рамках дня. Интерпретируется
+          как UTC.
+        type: string
+      id:
+        type: string
+      roomId:
+        type: string
+      startTime:
+        description: StartTime Время начала (HH:MM) в рамках дня. Интерпретируется
+          как UTC.
+        type: string
+    type: object
+  booking-service_internal_api.Slot:
+    properties:
+      end:
+        description: End Время окончания слота в UTC (ISO 8601, например 2024-06-10T09:30:00Z)
+        type: string
+      id:
+        type: string
+      roomId:
+        type: string
+      start:
+        description: Start Время начала слота в UTC (ISO 8601, например 2024-06-10T09:00:00Z)
+        type: string
+    type: object
+  booking-service_internal_api.Token:
+    properties:
+      token:
+        description: Token JWT для заголовка Authorization Bearer
+        type: string
+    type: object
+  booking-service_internal_api.User:
+    properties:
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      role:
+        $ref: '#/definitions/booking-service_internal_api.UserRole'
+    type: object
+  booking-service_internal_api.UserRole:
+    enum:
+    - admin
+    - user
+    type: string
+    x-enum-varnames:
+    - UserRoleAdmin
+    - UserRoleUser
+info:
+  contact: {}
+paths:
+  /bookings/{bookingId}/cancel:
+    post:
+      description: Отменяет бронь по её ID. Доступно только владельцу брони.
+      parameters:
+      - description: ID брони
+        format: uuid
+        in: path
+        name: bookingId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Обновлённая бронь (статус cancelled)
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/booking-service_internal_api.Booking'
+            type: object
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "403":
+          description: Доступ запрещён
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "404":
+          description: Бронь не найдена
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отменить бронь
+      tags:
+      - Bookings
+  /bookings/create:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт бронь на слот. Доступно только пользователям (роль user).
+      parameters:
+      - description: Данные брони
+        in: body
+        name: booking
+        required: true
+        schema:
+          $ref: '#/definitions/booking-service_internal_api.PostBookingsCreateJSONBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Созданная бронь
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/booking-service_internal_api.Booking'
+            type: object
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "403":
+          description: Доступ запрещён
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "404":
+          description: Слот не найден
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "409":
+          description: Слот уже забронирован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать бронь
+      tags:
+      - Bookings
+  /bookings/list:
+    get:
+      description: Возвращает список всех броней с пагинацией. Доступно только администратору.
+      parameters:
+      - default: 1
+        description: Номер страницы
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: Количество записей на странице
+        in: query
+        maximum: 100
+        minimum: 1
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'bookings: []api.Booking, pagination: api.Pagination'
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "403":
+          description: Доступ запрещён
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Все брони
+      tags:
+      - Bookings
+  /bookings/my:
+    get:
+      description: Возвращает список будущих броней текущего пользователя.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список броней
+          schema:
+            additionalProperties:
+              items:
+                $ref: '#/definitions/booking-service_internal_api.Booking'
+              type: array
+            type: object
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "403":
+          description: Доступ запрещён
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Мои брони
+      tags:
+      - Bookings
+  /dummyLogin:
+    post:
+      consumes:
+      - application/json
+      description: Выдаёт тестовый JWT для указанной роли (admin / user). Доступно
+        без авторизации.
+      parameters:
+      - description: Роль (admin/user)
+        in: body
+        name: role
+        required: true
+        schema:
+          $ref: '#/definitions/booking-service_internal_api.PostDummyLoginJSONBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: JWT токен
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.Token'
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      summary: Тестовый JWT
+      tags:
+      - Auth
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Авторизует пользователя по email и паролю, возвращает JWT.
+      parameters:
+      - description: Учётные данные
+        in: body
+        name: credentials
+        required: true
+        schema:
+          $ref: '#/definitions/booking-service_internal_api.PostLoginJSONBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: JWT токен
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.Token'
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "401":
+          description: Неверные учётные данные
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      summary: Авторизация
+      tags:
+      - Auth
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт нового пользователя. Доступно без авторизации.
+      parameters:
+      - description: Данные пользователя
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/booking-service_internal_api.PostRegisterJSONBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Зарегистрированный пользователь
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/booking-service_internal_api.User'
+            type: object
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      summary: Регистрация
+      tags:
+      - Auth
+  /rooms/{roomId}/schedule/create:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт расписание доступности переговорки. Доступно только администратору.
+      parameters:
+      - description: ID переговорки
+        format: uuid
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Расписание
+        in: body
+        name: schedule
+        required: true
+        schema:
+          $ref: '#/definitions/booking-service_internal_api.Schedule'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Созданное расписание
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/booking-service_internal_api.Schedule'
+            type: object
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "403":
+          description: Доступ запрещён
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "404":
+          description: Переговорка не найдена
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "409":
+          description: Расписание уже существует
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать расписание для переговорки
+      tags:
+      - Schedules
+  /rooms/{roomId}/slots/list:
+    get:
+      description: Возвращает список слотов для переговорки на указанную дату, которые
+        не заняты активными бронями.
+      parameters:
+      - description: ID переговорки
+        format: uuid
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Дата в формате YYYY-MM-DD
+        format: date
+        in: query
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список доступных слотов
+          schema:
+            additionalProperties:
+              items:
+                $ref: '#/definitions/booking-service_internal_api.Slot'
+              type: array
+            type: object
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "404":
+          description: Переговорка не найдена
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список доступных слотов
+      tags:
+      - Slots
+  /rooms/create:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт новую переговорку. Доступно только администратору.
+      parameters:
+      - description: Данные переговорки
+        in: body
+        name: room
+        required: true
+        schema:
+          $ref: '#/definitions/booking-service_internal_api.PostRoomsCreateJSONRequestBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Созданная комната
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/booking-service_internal_api.Room'
+            type: object
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "403":
+          description: Доступ запрещён
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать переговорку
+      tags:
+      - Rooms
+  /rooms/list:
+    get:
+      description: Возвращает список всех переговорок. Доступно всем авторизованным
+        пользователям.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список переговорок
+          schema:
+            additionalProperties:
+              items:
+                $ref: '#/definitions/booking-service_internal_api.Room'
+              type: array
+            type: object
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка
+          schema:
+            $ref: '#/definitions/booking-service_internal_api.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список переговорок
+      tags:
+      - Rooms
+swagger: "2.0"

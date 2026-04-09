@@ -1,0 +1,15 @@
+linters:
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - unused
+    - gofmt
+    - goimports
+    - ineffassign
+    - misspell
+    - bodyclose
+
+run:
+  tests: false
+  timeout: 5m
