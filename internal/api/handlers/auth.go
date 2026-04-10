@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dgrijalva/jwt-go"
+	"github.com/dgrijalva/jwt-go" // какая-то странная либа
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )

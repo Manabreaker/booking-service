@@ -1,10 +1,11 @@
 package postgres
 
 import (
-	"booking-service/internal/domain"
 	"context"
 	"errors"
 	"fmt"
+
+	"booking-service/internal/domain"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -28,6 +29,8 @@ type ScheduleRepository struct {
 }
 
 func NewScheduleRepository(db *pgxpool.Pool) *ScheduleRepository {
+	// db.Ping()
+	// ...
 	return &ScheduleRepository{db: db}
 }
 

@@ -1,13 +1,9 @@
+//go:build integration
+
+// лучше так
 package integration
 
 import (
-	"booking-service/internal/api"
-	"booking-service/internal/api/handlers"
-	"booking-service/internal/api/middleware"
-	"booking-service/internal/config"
-	"booking-service/internal/repository/postgres"
-	"booking-service/internal/server"
-	"booking-service/internal/service"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -18,6 +14,14 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"booking-service/internal/api"
+	"booking-service/internal/api/handlers"
+	"booking-service/internal/api/middleware"
+	"booking-service/internal/config"
+	"booking-service/internal/repository/postgres"
+	"booking-service/internal/server"
+	"booking-service/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"

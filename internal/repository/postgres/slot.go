@@ -1,11 +1,12 @@
 package postgres
 
 import (
-	"booking-service/internal/domain"
 	"context"
 	"errors"
 	"fmt"
 	"time"
+
+	"booking-service/internal/domain"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -39,6 +40,8 @@ type SlotRepository struct {
 }
 
 func NewSlotRepository(db *pgxpool.Pool) *SlotRepository {
+	// db.Ping()
+	// ...
 	return &SlotRepository{db: db}
 }
 
@@ -48,7 +51,13 @@ func (r *SlotRepository) CreateBatch(ctx context.Context, slots []domain.Slot) e
 		batch.Queue(queryCreateSlot, slot.ID, slot.RoomID, slot.StartTime, slot.EndTime)
 	}
 	br := r.db.SendBatch(ctx, batch)
-	defer br.Close()
+	defer func(br pgx.BatchResults) {
+		err := br.Close()
+		if err != nil {
+			fmt.Println(err)
+		}
+		// Всё-таки лучше отлавливать все ошибки
+	}(br)
 
 	for range slots {
 		_, err := br.Exec()

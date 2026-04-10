@@ -1,10 +1,11 @@
 package postgres
 
 import (
-	"booking-service/internal/domain"
 	"context"
 	"errors"
 	"fmt"
+
+	"booking-service/internal/domain"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -22,6 +23,8 @@ type RoomRepository struct {
 }
 
 func NewRoomRepository(db *pgxpool.Pool) *RoomRepository {
+	// db.Ping()
+	// ...
 	return &RoomRepository{db: db}
 }
 

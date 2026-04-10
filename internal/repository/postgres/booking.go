@@ -1,11 +1,13 @@
 package postgres
 
 import (
-	"booking-service/internal/domain"
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"time"
+
+	"booking-service/internal/domain"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -51,6 +53,13 @@ type BookingRepository struct {
 }
 
 func NewBookingRepository(db *pgxpool.Pool) *BookingRepository {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := db.Ping(ctx); err != nil {
+		log.Fatalf("failed to create db connection: %v", err)
+	}
+	// А ещё лучше вернуть ошибку, и так в каждом билдере, а то ищи потом
+	// Не критично но лучше проверить, иначе зачем вообще билдер ¯\_(ツ)_/¯
 	return &BookingRepository{db: db}
 }
 

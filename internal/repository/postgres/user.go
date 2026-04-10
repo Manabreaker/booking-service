@@ -1,10 +1,11 @@
 package postgres
 
 import (
-	"booking-service/internal/domain"
 	"context"
 	"errors"
 	"fmt"
+
+	"booking-service/internal/domain"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,7 +27,7 @@ type UserRepository struct {
 	db *pgxpool.Pool
 }
 
-func NewUserRepository(db *pgxpool.Pool) *UserRepository {
+func NewUserRepository(db *pgxpool.Pool) *UserRepository { // Не используется???
 	return &UserRepository{db: db}
 }
 
